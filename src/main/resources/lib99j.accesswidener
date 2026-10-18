@@ -46,3 +46,4 @@ accessible field net/minecraft/core/component/DataComponentPatch$Builder map Lit
 accessible class net/minecraft/client/gui/screens/debug/DebugOptionsScreen$CategoryEntry
 accessible class net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen$CustomCreativeSlot
 accessible method net/minecraft/world/item/CreativeModeTabs buildAllTabContents (Lnet/minecraft/world/item/CreativeModeTab$ItemDisplayParameters;)V
+accessible class net/minecraft/client/gui/components/AbstractSelectionList$Entry

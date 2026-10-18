@@ -34,17 +34,17 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.entity.BlockEntityTypes;
 import net.minecraft.world.level.block.entity.CommandBlockEntity;
 import net.minecraft.world.level.storage.TagValueOutput;
-import org.lwjgl.sdl.SDLKeycode;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
 public class Lib99jClient implements ClientModInitializer {
+    public static boolean isLeftPressed;
+    public static boolean alreadyDragging;
     private static int ponderHoldAmount = 0;
     private static Identifier hoveredPonderItem = null;
     private static final List<Identifier> ponderItems = new ArrayList<>();

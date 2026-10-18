@@ -1,4 +1,4 @@
-package com.daniel99j.lib99j.impl.mixin;
+package com.daniel99j.lib99j.impl.mixin.dev;
 
 import com.daniel99j.lib99j.Lib99j;
 import com.daniel99j.lib99j.api.ExtraBiomeUtil;
@@ -21,7 +21,7 @@ import java.util.function.BiConsumer;
 public class ExtraBiomesMixin {
     @ModifyVariable(method = "packRegistry", at = @At(value = "HEAD"), argsOnly = true)
     private static <T> Set<KnownPack> makeItUnknown(Set<KnownPack> clientKnownPacks, @Local final RegistryDataLoader.RegistryData<T> registryData) {
-        if(registryData.key().equals(Registries.BIOME)) {
+        if(registryData.key().equals(Registries.BIOME) && false) {
             return Set.of();
         }
         return clientKnownPacks;
@@ -29,7 +29,7 @@ public class ExtraBiomesMixin {
 
     @ModifyVariable(method = "packRegistry", at = @At(value = "HEAD"), argsOnly = true)
     private static <T> BiConsumer<ResourceKey<? extends Registry<?>>, List<RegistrySynchronization.PackedRegistryEntry>> makeItAddThem(BiConsumer<ResourceKey<? extends Registry<?>>, List<RegistrySynchronization.PackedRegistryEntry>> output, @Local final RegistryDataLoader.RegistryData<T> registryData) {
-        if(registryData.key().equals(Registries.BIOME)) {
+        if(registryData.key().equals(Registries.BIOME) && false) {
             return ((registry, entries) -> {
                 int i = entries.size() + 1;
                 for (RegistrySynchronization.PackedRegistryEntry packed : ExtraBiomeUtil.EXTRAS) {

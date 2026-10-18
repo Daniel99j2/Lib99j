@@ -16,7 +16,6 @@
     "CommandSourceMixin",
     "CommandSourceStackMixin",
     "DamageSourceMixin",
-    "ExtraBiomesMixin",
     "FieldBuilderMixin",
     "FieldEntryMixin",
     "GoalSelectorAccessor",
@@ -51,6 +50,7 @@
     "Vec2StringifierMixin",
     "dev.ChunkSenderMixin",
     "dev.DogBoneMixin",
+    "dev.ExtraBiomesMixin",
     "dev.PacketLogger2Mixin"
   ],
   "injectors": {
@@ -58,12 +58,15 @@
   },
   "client": [
     "AbstractContainerScreenMixin",
-    "BiomeSyncMixin",
     "CommandExecutionScreenMixin",
     "CreativeInventoryScreenAccessor",
     "CreativeSlotMixin",
     "DebugScreenMixin",
+    "DraggableListsMixin",
+    "DraggableListsRenderingMixin",
     "GoAwayExperimentalWarningMixin",
+    "MouseClickMixin",
+    "dev.BiomeSyncMixin",
     "dev.ClientPositionFinderMixin",
     "dev.CustomDebugToggleKeysMixin",
     "dev.PacketLoggerMixin",

@@ -1,4 +1,4 @@
-package com.daniel99j.lib99j.impl.mixin;
+package com.daniel99j.lib99j.impl.mixin.dev;
 
 import com.daniel99j.lib99j.api.ExtraBiomeUtil;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -20,13 +20,15 @@ import java.util.stream.Stream;
 public class BiomeSyncMixin {
     @Inject(method = "filterRegistries", at = @At(value = "INVOKE", target = "Lnet/minecraft/core/RegistryAccess$ImmutableRegistryAccess;<init>(Ljava/util/List;)V", shift = At.Shift.BY, by = -1))
     private static void dontRemoveCustomEntries(RegistryAccess.Frozen original, Stream<ResourceKey<? extends Registry<?>>> keysToInclude, CallbackInfoReturnable<RegistryAccess.Frozen> cir, @Local List<? extends Registry<?>> filteredRegistries) {
-        for (Registry<?> registry : filteredRegistries) {
-            if(registry.key().equals(Registries.BIOME)) {
-                if(registry instanceof MappedRegistry<?> m) {
-                    @SuppressWarnings("unchecked")
-                    MappedRegistry<Biome> mapped = ((MappedRegistry<Biome>) m);
-                    for (RegistrySynchronization.PackedRegistryEntry extra : ExtraBiomeUtil.EXTRAS) {
-                        mapped.register(ResourceKey.create(Registries.BIOME, extra.id()), Biome.NETWORK_CODEC.decode(NbtOps.INSTANCE, extra.data().get()).getOrThrow().getFirst(), RegistrationInfo.BUILT_IN);
+        if(false) {
+            for (Registry<?> registry : filteredRegistries) {
+                if (registry.key().equals(Registries.BIOME)) {
+                    if (registry instanceof MappedRegistry<?> m) {
+                        @SuppressWarnings("unchecked")
+                        MappedRegistry<Biome> mapped = ((MappedRegistry<Biome>) m);
+                        for (RegistrySynchronization.PackedRegistryEntry extra : ExtraBiomeUtil.EXTRAS) {
+                            mapped.register(ResourceKey.create(Registries.BIOME, extra.id()), Biome.NETWORK_CODEC.decode(NbtOps.INSTANCE, extra.data().get()).getOrThrow().getFirst(), RegistrationInfo.BUILT_IN);
+                        }
                     }
                 }
             }
