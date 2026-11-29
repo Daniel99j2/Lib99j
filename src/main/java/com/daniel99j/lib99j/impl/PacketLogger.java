@@ -1,13 +1,10 @@
 package com.daniel99j.lib99j.impl;
 
 import com.daniel99j.lib99j.Lib99j;
-import com.daniel99j.lib99j.api.GameCommonPacketList;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.debug.DebugEntryChunkGeneration;
 import net.minecraft.client.gui.components.debug.DebugEntryNoop;
 import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
@@ -22,14 +19,14 @@ public class PacketLogger {
     }
 
     public static void store(Packet<?> packet) {
-        if(!Minecraft.getInstance().debugEntries.isCurrentlyEnabled(LOG_PACKETS)) {
-            log.clear();
-            return;
-        }
-        if(log.size() >= 200) {
-            log.removeFirst();
-        }
-        log.add(packet);
+            if (!Minecraft.getInstance().debugEntries.isCurrentlyEnabled(LOG_PACKETS)) {
+                log.clear();
+                return;
+            }
+            if (log.size() >= 200) {
+                log.removeFirst();
+            }
+            log.add(packet);
     }
 
     public static void dump() {

@@ -19,7 +19,6 @@
     "FieldBuilderMixin",
     "FieldEntryMixin",
     "GoalSelectorAccessor",
-    "ItemStackMixin",
     "LanguageReaderMixin",
     "LevelAccessor",
     "LevelChunkMixin",
@@ -52,12 +51,11 @@
     "dev.ChunkSenderMixin",
     "dev.DogBoneMixin",
     "dev.ExtraBiomesMixin",
-    "dev.PacketLogger2Mixin",
-    "dev.nosave.ChunkCacheDisableSaveMixin",
-    "dev.nosave.ChunksDisableSaveMixin",
-    "dev.nosave.LevelDisableSaveMixin",
-    "dev.nosave.PlayersDisableSaveMixin",
-    "dev.nosave.ServerDisableSaveMixin"
+    "nosave.ChunkCacheDisableSaveMixin",
+    "nosave.ChunksDisableSaveMixin",
+    "nosave.LevelDisableSaveMixin",
+    "nosave.PlayersDisableSaveMixin",
+    "nosave.ServerDisableSaveMixin"
   ],
   "injectors": {
     "defaultRequire": 1
@@ -67,16 +65,18 @@
     "CommandExecutionScreenMixin",
     "CreativeInventoryScreenAccessor",
     "CreativeSlotMixin",
+    "CustomDebugToggleKeysMixin",
     "DebugArgsMixin",
     "DraggableListsMixin",
     "DraggableListsRenderingMixin",
     "GoAwayExperimentalWarningMixin",
+    "ItemStackStorerMixin",
     "MouseClickMixin",
+    "PacketLogger2Mixin",
+    "PacketLoggerMixin",
     "StructureLabelsMixin",
     "dev.BiomeSyncMixin",
     "dev.ClientPositionFinderMixin",
-    "dev.CustomDebugToggleKeysMixin",
-    "dev.PacketLoggerMixin",
     "dev.WavyUiMixin"
   ]
 }

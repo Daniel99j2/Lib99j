@@ -43,7 +43,12 @@ public record ClientboundStructureLabelsPacket(ChunkPos pos, List<Lib99jClient.S
             for (Map.Entry<Structure, StructureStart> both : player.level().getChunkSource().getChunkNow(pos.x(), pos.z()).getAllStarts().entrySet()) {
                 List<StructurePiece> pieces = both.getValue().getPieces();
 
+                //401 -35 32
                 for (StructurePiece piece : pieces) {
+                    if(list.size() > 1000) {
+                        Lib99j.LOGGER.warn("Too many!");
+                        continue;
+                    }
                     Vec3 renderPos = Vec3.atCenterOf(new Vec3i(piece.getBoundingBox().minX() + (piece.getBoundingBox().maxX() - piece.getBoundingBox().minX()) / 2, piece.getBoundingBox().minY() + (piece.getBoundingBox().maxY() - piece.getBoundingBox().minY()) / 2, piece.getBoundingBox().minZ() + (piece.getBoundingBox().maxZ() - piece.getBoundingBox().minZ()) / 2));
                     String text = "Unknown";
                     if (piece instanceof PoolElementStructurePiece poolElementStructurePiece) {
@@ -55,7 +60,7 @@ public record ClientboundStructureLabelsPacket(ChunkPos pos, List<Lib99jClient.S
                 }
             }
 
-            ServerPlayNetworking.send(player, new ClientboundStructureLabelsPacket(pos, list));
+            if(!list.isEmpty()) ServerPlayNetworking.send(player, new ClientboundStructureLabelsPacket(pos, list));
         }
     }
 }

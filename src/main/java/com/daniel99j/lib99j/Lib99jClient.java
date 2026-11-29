@@ -2,7 +2,12 @@ package com.daniel99j.lib99j;
 
 import com.daniel99j.lib99j.api.ItemUtils;
 import com.daniel99j.lib99j.api.ServerConfigCopy;
+import com.daniel99j.lib99j.api.config.ConfigContext;
+import com.daniel99j.lib99j.api.config.ConfigManager;
+import com.daniel99j.lib99j.impl.Lib99jCommonConfig;
+import com.daniel99j.lib99j.impl.PacketLogger;
 import com.daniel99j.lib99j.impl.StructureLabelsAccessor;
+import com.daniel99j.lib99j.impl.mixin.SharedConstantsAccessor;
 import com.daniel99j.lib99j.impl.network.ClientboundLib99jPonderItemsPacket;
 import com.daniel99j.lib99j.impl.network.ClientboundStructureLabelsPacket;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -20,8 +25,10 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
+import net.minecraft.SharedConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.debug.DebugEntryCategory;
 import net.minecraft.client.gui.components.debug.DebugEntryNoop;
 import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 import net.minecraft.core.BlockPos;
@@ -46,6 +53,9 @@ import net.minecraft.world.level.block.entity.CommandBlockEntity;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -61,6 +71,8 @@ public class Lib99jClient implements ClientModInitializer {
     public static KeyMapping logPacketsKey;
     private static boolean ponderKeyWasHeld = false;
     public static final Identifier STRUCTURE_LABELS = Identifier.fromNamespaceAndPath(Lib99j.MOD_ID, "structure_labels");
+    public static final List<Identifier> DEBUG_ARGS = new ArrayList<>();
+    public static DebugEntryCategory DEBUG_ARGS_CATEGORY = new DebugEntryCategory(Component.translatable("lib99j.debug.debug_args").withStyle(ChatFormatting.BOLD, ChatFormatting.UNDERLINE), 2);
 
     public record StructureLabel(String name, Vec3 pos) {
         public static final StreamCodec<ByteBuf, StructureLabel> CODEC = StreamCodec.composite(
@@ -233,6 +245,10 @@ public class Lib99jClient implements ClientModInitializer {
 
         ClientPlayNetworking.registerGlobalReceiver(ClientboundStructureLabelsPacket.ID, (payload, context) -> {
             if(!Lib99j.CONFIG.getCommon().allowSyncing) return;
+            if (payload.labels().size() > 1000) {
+                Lib99j.LOGGER.warn("Too many labels, skipping packet!");
+                return;
+            }
             if(context.player().level().getChunkSource().hasChunk(payload.pos().x(), payload.pos().z())) {
                 ((StructureLabelsAccessor) context.player().level().getChunkSource().getChunkNow(payload.pos().x(), payload.pos().z())).lib99j$setLabels(payload.labels());
             }
@@ -241,6 +257,46 @@ public class Lib99jClient implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((_, _) -> {
             ponderItems.clear();
         });
+
+                if(((Lib99jCommonConfig) ConfigManager.getConfig("lib99j").get(ConfigContext.COMMON).getOrThrow()).debugArgumentOptions) {
+            for (Method declaredMethod : SharedConstantsAccessor.class.getDeclaredMethods()) {
+                try {
+                    Field f = SharedConstants.class.getDeclaredField(declaredMethod.getName());
+
+                    String name = declaredMethod.getName().toLowerCase();
+
+                    if(!name.equals("debug_enabled") && (!name.equals("is_running_in_ide") || Lib99j.isDevelopmentEnvironment) && Modifier.isStatic(f.getModifiers()) && Modifier.isPublic(f.getModifiers())) {
+                        Identifier id = Identifier.fromNamespaceAndPath("arg", name);
+                        DEBUG_ARGS.add(id);
+                        DebugScreenEntries.register(id, new DebugEntryNoop() {
+                            @Override
+                            public DebugEntryCategory category() {
+                                return DEBUG_ARGS_CATEGORY;
+                            }
+                        });
+                    }
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            }
+
+            SharedConstantsAccessor.DEBUG_ENABLED(true);
+        }
+
+
+        if(Lib99j.isDevelopingLib99j) {
+            for (Field field : SharedConstants.class.getDeclaredFields()) {
+                if(field.getName().startsWith("DEBUG_")) {
+                    try {
+                        SharedConstantsAccessor.class.getDeclaredMethod(field.getName(), boolean.class);
+                    } catch (NoSuchMethodException e) {
+                        Lib99j.LOGGER.warn("No accessor for "+field.getName());
+                    }
+                }
+            }
+        }
+
+        PacketLogger.load();
     }
 
     public static void handlePonderKey(boolean pressed) {

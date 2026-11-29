@@ -1,4 +1,4 @@
-package com.daniel99j.lib99j.impl.mixin.dev.nosave;
+package com.daniel99j.lib99j.impl.mixin.nosave;
 
 import com.daniel99j.lib99j.impl.PersonalCommands;
 import net.minecraft.server.level.ServerChunkCache;

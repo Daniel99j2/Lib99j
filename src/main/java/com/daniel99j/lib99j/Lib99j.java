@@ -1,7 +1,6 @@
 package com.daniel99j.lib99j;
 
 import com.daniel99j.lib99j.api.*;
-import com.daniel99j.lib99j.api.config.ConfigContext;
 import com.daniel99j.lib99j.api.config.ConfigManager;
 import com.daniel99j.lib99j.api.config.ModConfig;
 import com.daniel99j.lib99j.api.config.SimpleModConfig;
@@ -9,13 +8,13 @@ import com.daniel99j.lib99j.api.gui.GuiUtils;
 import com.daniel99j.lib99j.api.mixin.MixinTargetVerifier;
 import com.daniel99j.lib99j.impl.*;
 import com.daniel99j.lib99j.impl.datagen.AssetProvider;
-import com.daniel99j.lib99j.impl.mixin.SharedConstantsAccessor;
 import com.daniel99j.lib99j.impl.network.*;
 import com.daniel99j.lib99j.impl.sable.CustomSableDisplay;
 import com.daniel99j.lib99j.impl.sable.SableDisplayData;
 import com.daniel99j.lib99j.ponder.api.PonderManager;
 import com.daniel99j.lib99j.ponder.impl.PonderCommand;
 import com.daniel99j.lib99j.testmod.TestingElements;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import eu.pb4.polymer.core.api.item.PolymerItemUtils;
 import eu.pb4.polymer.core.api.utils.PolymerUtils;
@@ -25,6 +24,7 @@ import eu.pb4.polymer.virtualentity.api.data.EntityData;
 import eu.pb4.polymer.virtualentity.impl.SafeBundler;
 import io.netty.buffer.Unpooled;
 import it.unimi.dsi.fastutil.ints.IntList;
+import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -34,11 +34,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
-import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.debug.DebugEntryCategory;
-import net.minecraft.client.gui.components.debug.DebugEntryNoop;
-import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.ComponentArgument;
@@ -50,8 +46,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.TextComponentTagVisitor;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.*;
 import net.minecraft.network.protocol.PacketType;
 import net.minecraft.network.protocol.common.CommonPacketTypes;
 import net.minecraft.network.protocol.game.*;
@@ -60,6 +55,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
@@ -75,6 +71,11 @@ import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.ApiStatus;
@@ -88,8 +89,6 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -111,8 +110,6 @@ public class Lib99j implements ModInitializer {
     @ApiStatus.Internal
     public static ArrayList<ServerPlayer> additionalPlayers = new ArrayList<>();
 
-    public static final List<String> SUPPORTED_LANGUAGES = List.of("en_us", "en_au", "en_ca", "en_gb", "en_nz", "en_pt", "en_ud", "en_us", "enws", "lol_us");
-
     public static boolean isDevelopingLib99j = LoadingBlastDoor.isDevelopingLib99j;
     public static boolean isDevelopmentEnvironment = LoadingBlastDoor.isDevelopmentEnvironment;
     public static boolean personalFeatures = LoadingBlastDoor.personalFeatures;
@@ -120,9 +117,6 @@ public class Lib99j implements ModInitializer {
     private static boolean hasLoadedLib99j = false;
 
     public static SimpleModConfig<Lib99jClientConfig, Lib99jCommonConfig, Object, Object> CONFIG;
-
-    public static final List<Identifier> DEBUG_ARGS = new ArrayList<>();
-    public static DebugEntryCategory DEBUG_ARGS_CATEGORY = new DebugEntryCategory(Component.translatable("lib99j.debug.debug_args").withStyle(ChatFormatting.BOLD, ChatFormatting.UNDERLINE), 2);
 
     public static Map<Long, SableDisplayData> sableDisplayData = new HashMap<>();
     public static Map<Integer, Long> sableCollisionMap = new HashMap<>();
@@ -329,6 +323,47 @@ public class Lib99j implements ModInitializer {
             if (personalFeatures) PersonalCommands.register(dispatcher, environment);
             PonderCommand.register(dispatcher, registryAccess);
             Lib99jCommand.register(dispatcher);
+            if(CONFIG.getCommon().extendedLocateCommand) {
+                dispatcher.getRoot().addChild(Commands.literal("locate").then(Commands.literal("pieces").requires(Permissions.require("lib99j.command.locate_pieces", PermissionLevel.GAMEMASTERS)).then(Commands.argument("search", StringArgumentType.string()).executes((context) -> {
+                    String search = StringArgumentType.getString(context, "search");
+
+                    List<Component> toSend = new ArrayList<>();
+                    ServerPlayer player = context.getSource().getPlayerOrException();
+                    player.getChunkTrackingView().forEach((pos) -> {
+                        LevelChunk chunk = player.level().getChunkSource().getChunkNow(pos.x(), pos.z());
+                        if (chunk != null) {
+                            for (Map.Entry<Structure, StructureStart> both : chunk.getAllStarts().entrySet()) {
+                                List<StructurePiece> pieces = both.getValue().getPieces();
+
+                                for (StructurePiece piece : pieces) {
+                                    BlockPos position = new BlockPos(piece.getBoundingBox().minX() + (piece.getBoundingBox().maxX() - piece.getBoundingBox().minX()) / 2, piece.getBoundingBox().minY() + (piece.getBoundingBox().maxY() - piece.getBoundingBox().minY()) / 2, piece.getBoundingBox().minZ() + (piece.getBoundingBox().maxZ() - piece.getBoundingBox().minZ()) / 2);
+                                    String text;
+                                    if (piece instanceof PoolElementStructurePiece poolElementStructurePiece) {
+                                        text = poolElementStructurePiece.getElement().toString();
+                                    } else {
+                                        text = piece.toString();
+                                    }
+                                    if (text.contains(search)) {
+                                        Component coordinates = ComponentUtils.wrapInSquareBrackets(Component.translatable("chat.coordinates", position.getX(), position.getY(), position.getZ()).withStyle((s) -> s.withColor(ChatFormatting.GREEN).withClickEvent(new ClickEvent.SuggestCommand("/tp @s " + position.getX() + " " + position.getY() + " " + position.getZ())).withHoverEvent(new HoverEvent.ShowText(Component.translatable("chat.coordinates.tooltip")))));
+                                        Component nearby = Component.translatable("commands.locate.lib99j.piece_nearby").withStyle((s) -> s.withHoverEvent(new HoverEvent.ShowText(Component.literal(text))));
+                                        toSend.add(Component.translatable("commands.locate.lib99j_piece.success", nearby, search, coordinates, player.blockPosition().distChessboard(position)));
+                                    }
+                                }
+                            }
+                        }
+                    });
+
+                    if(toSend.isEmpty()) {
+                        context.getSource().sendFailure(Component.translatable("commands.locate.lib99j_piece.fail", search));
+                        return 0;
+                    } else {
+                        for (Component text : toSend) {
+                            context.getSource().sendSuccess(() -> text, false);
+                        }
+                        return toSend.size();
+                    }
+                }))).build());
+            }
 
             LiteralArgumentBuilder<CommandSourceStack> builder = Commands.literal("lib99j-dev");
 
@@ -632,45 +667,6 @@ public class Lib99j implements ModInitializer {
         });
 
         PonderManager.load();
-        PacketLogger.load();
-
-        if(((Lib99jCommonConfig) ConfigManager.getConfig("lib99j").get(ConfigContext.COMMON).getOrThrow()).debugArgumentOptions) {
-            for (Method declaredMethod : SharedConstantsAccessor.class.getDeclaredMethods()) {
-                try {
-                    Field f = SharedConstants.class.getDeclaredField(declaredMethod.getName());
-
-                    String name = declaredMethod.getName().toLowerCase();
-
-                    if(!name.equals("debug_enabled") && (!name.equals("is_running_in_ide") || Lib99j.isDevelopmentEnvironment) && Modifier.isStatic(f.getModifiers()) && Modifier.isPublic(f.getModifiers())) {
-                        Identifier id = Identifier.fromNamespaceAndPath("arg", name);
-                        DEBUG_ARGS.add(id);
-                        DebugScreenEntries.register(id, new DebugEntryNoop() {
-                            @Override
-                            public DebugEntryCategory category() {
-                                return DEBUG_ARGS_CATEGORY;
-                            }
-                        });
-                    }
-                } catch (Exception e) {
-                    throw new RuntimeException(e);
-                }
-            }
-
-            SharedConstantsAccessor.DEBUG_ENABLED(true);
-        }
-
-        if(Lib99j.isDevelopingLib99j) {
-            for (Field field : SharedConstants.class.getDeclaredFields()) {
-                if(field.getName().startsWith("DEBUG_")) {
-                    try {
-                        SharedConstantsAccessor.class.getDeclaredMethod(field.getName(), boolean.class);
-                    } catch (NoSuchMethodException e) {
-                        LOGGER.warn("No accessor for "+field.getName());
-                    }
-                }
-            }
-        }
-
         LOGGER.info("Ready to rumble!");
     }
 

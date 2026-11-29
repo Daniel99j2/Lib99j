@@ -1,4 +1,4 @@
-package com.daniel99j.lib99j.impl.mixin.dev;
+package com.daniel99j.lib99j.impl.mixin;
 
 import com.daniel99j.lib99j.impl.PacketLogger;
 import net.minecraft.network.Connection;

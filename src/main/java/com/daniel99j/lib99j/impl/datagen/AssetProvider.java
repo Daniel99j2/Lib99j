@@ -4,6 +4,7 @@ import com.daniel99j.lib99j.Lib99j;
 import com.daniel99j.lib99j.api.GameProperties;
 import com.daniel99j.lib99j.api.SoundUtils;
 import com.daniel99j.lib99j.api.gui.GuiUtils;
+import com.daniel99j.lib99j.impl.LoadingBlastDoor;
 import com.daniel99j.lib99j.impl.ServerParticleManager;
 import com.google.common.hash.HashCode;
 import com.google.gson.JsonArray;
@@ -72,7 +73,7 @@ public class AssetProvider implements DataProvider {
                 assetWriter.accept("assets/minecraft/textures/mob_effect/unluck.png", Lib99j.class.getResourceAsStream("/assets/lib99j/textures/asset/custom_effect.png").readAllBytes());
                 JsonObject json = new JsonObject();
                 translationOverrides.forEach(json::addProperty);
-                for (String supportedLanguage : Lib99j.SUPPORTED_LANGUAGES) {
+                for (String supportedLanguage : LoadingBlastDoor.SUPPORTED_LANGUAGES) {
                     assetWriter.accept("assets/minecraft/lang/"+supportedLanguage+".json", json.toString().getBytes(StandardCharsets.UTF_8));
                 }
             } catch (IOException e) {

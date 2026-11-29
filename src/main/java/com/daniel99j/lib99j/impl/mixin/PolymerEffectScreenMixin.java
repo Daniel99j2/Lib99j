@@ -1,6 +1,6 @@
 package com.daniel99j.lib99j.impl.mixin;
 
-import com.daniel99j.lib99j.Lib99j;
+import com.daniel99j.lib99j.impl.LoadingBlastDoor;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import eu.pb4.polymer.core.impl.ui.PotionUi;
 import net.minecraft.network.chat.Component;
@@ -22,7 +22,7 @@ public abstract class PolymerEffectScreenMixin {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/effect/MobEffect;getDisplayName()Lnet/minecraft/network/chat/Component;")
     )
     private Component fixTranslationEdit(Component original) {
-        if(original.getContents() instanceof TranslatableContents translatableContents && translatableContents.getKey().equals("effect.minecraft.unluck") && Lib99j.SUPPORTED_LANGUAGES.contains(this.player.clientInformation().language())) {
+        if(original.getContents() instanceof TranslatableContents translatableContents && translatableContents.getKey().equals("effect.minecraft.unluck") && LoadingBlastDoor.SUPPORTED_LANGUAGES.contains(this.player.clientInformation().language())) {
             return Component.translatable("effect.minecraft.unluck_fix");
         }
         return original;

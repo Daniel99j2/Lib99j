@@ -1,6 +1,6 @@
 package com.daniel99j.lib99j.impl.mixin;
 
-import com.daniel99j.lib99j.Lib99j;
+import com.daniel99j.lib99j.Lib99jClient;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
@@ -19,7 +19,7 @@ public abstract class DebugArgsMixin {
 
     @Inject(method = "rebuildCurrentList", at = @At(value = "TAIL"))
     private void setDebugArgValues(CallbackInfo ci) {
-        for (Identifier arg : Lib99j.DEBUG_ARGS) {
+        for (Identifier arg : Lib99jClient.DEBUG_ARGS) {
             try {
                 SharedConstantsAccessor.class.getMethod(arg.getPath().toUpperCase(), boolean.class).invoke(null, this.isCurrentlyEnabled(arg));
             } catch (Exception e) {

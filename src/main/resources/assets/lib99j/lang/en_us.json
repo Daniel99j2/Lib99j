@@ -60,5 +60,8 @@
   "key.lib99j.ponder": "Ponder about item",
   "key.lib99j.log_packets": "Log packets",
   "debug.log_packets.on": "Logging packets",
-  "debug.log_packets.off": "Stopped logging packets"
+  "debug.log_packets.off": "Stopped logging packets",
+  "commands.locate.lib99j_piece.success": "A %s matching \"%s\" was found at %s (%s blocks away)",
+  "commands.locate.lib99j.piece_nearby": "nearby piece",
+  "commands.locate.lib99j_piece.fail": "Could not find any pieces matching \"%s\" nearby"
 }

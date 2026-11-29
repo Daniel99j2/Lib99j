@@ -1,6 +1,7 @@
 package com.daniel99j.lib99j.impl.mixin;
 
 import com.daniel99j.lib99j.Lib99j;
+import com.daniel99j.lib99j.impl.LoadingBlastDoor;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -12,7 +13,7 @@ import xyz.nucleoid.server.translations.impl.ServerTranslations;
 public abstract class SystemLanguageMixin {
     @Inject(method = "setSystemLanguage", at = @At("TAIL"))
     private static void warnLanguage(ServerLanguageDefinition definition, CallbackInfo ci) {
-        if(!Lib99j.SUPPORTED_LANGUAGES.contains(definition.code())) {
+        if(!LoadingBlastDoor.SUPPORTED_LANGUAGES.contains(definition.code())) {
             Lib99j.LOGGER.warn("Your system's language is set to {}, which is not officially supported by Lib99j and may cause issues", definition.code());
         }
     }
