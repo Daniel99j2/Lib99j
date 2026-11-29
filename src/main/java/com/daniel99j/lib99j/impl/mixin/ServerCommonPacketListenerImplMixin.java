@@ -5,6 +5,7 @@ import com.daniel99j.lib99j.api.*;
 import com.daniel99j.lib99j.impl.BossBarVisibility;
 import com.daniel99j.lib99j.impl.BypassPacket;
 import com.daniel99j.lib99j.impl.PlayerReconfigurator;
+import com.daniel99j.lib99j.impl.network.ClientboundStructureLabelsPacket;
 import com.daniel99j.lib99j.ponder.api.PonderManager;
 import com.daniel99j.lib99j.ponder.impl.PonderMenu;
 import com.mojang.authlib.GameProfile;
@@ -26,11 +27,11 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerCommonPacketListenerImpl;
 import net.minecraft.server.network.ServerPlayerConnection;
+import net.minecraft.util.debug.DebugSubscriptions;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.monster.Guardian;
 import net.minecraft.world.phys.Vec3;
@@ -65,7 +66,7 @@ public abstract class ServerCommonPacketListenerImplMixin implements PlayerRecon
     public abstract void send(Packet<?> packet);
 
     @Unique
-    private ArrayList<Packet<?>> heldPackets = new ArrayList<>();
+    private final ArrayList<Packet<?>> heldPackets = new ArrayList<>();
 
     @Inject(method = "handleCustomClickAction", at = @At("TAIL"))
     private void handleCustomPayload(ServerboundCustomClickActionPacket packet, CallbackInfo ci) {
@@ -120,9 +121,17 @@ public abstract class ServerCommonPacketListenerImplMixin implements PlayerRecon
         } else if (this instanceof ServerPlayerConnection networkHandler) {
             ServerPlayer player = networkHandler.getPlayer();
 
+            //noinspection DeconstructionCanBeUsed
+            if(packet instanceof ClientboundDebugChunkValuePacket debugChunkValuePacket) {
+                if(debugChunkValuePacket.update().subscription() == DebugSubscriptions.STRUCTURES) {
+                    ClientboundStructureLabelsPacket.sendTo(debugChunkValuePacket.chunkPos(), player);
+                }
+            }
+
             if(PonderManager.isPondering(player)) {
                 GameCommonPacketList.PacketInfo info = GameCommonPacketList.getInfo(packet);
                 //dont send world packets, but update display entities so that vfx still works!
+                //noinspection ConstantValue
                 if(info != null && info.hasTag(PacketTag.MANY_USES)) {
                     if(packet instanceof ClientboundGameEventPacket gameEventPacket) {
                         if(gameEventPacket.getEvent() == ClientboundGameEventPacket.START_RAINING || gameEventPacket.getEvent() == ClientboundGameEventPacket.STOP_RAINING || gameEventPacket.getEvent() == ClientboundGameEventPacket.RAIN_LEVEL_CHANGE || gameEventPacket.getEvent() == ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE || gameEventPacket.getEvent() == ClientboundGameEventPacket.GUARDIAN_ELDER_EFFECT || gameEventPacket.getEvent() == ClientboundGameEventPacket.PLAY_ARROW_HIT_SOUND) {

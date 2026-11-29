@@ -2,11 +2,14 @@ package com.daniel99j.lib99j;
 
 import com.daniel99j.lib99j.api.ItemUtils;
 import com.daniel99j.lib99j.api.ServerConfigCopy;
+import com.daniel99j.lib99j.impl.StructureLabelsAccessor;
 import com.daniel99j.lib99j.impl.network.ClientboundLib99jPonderItemsPacket;
+import com.daniel99j.lib99j.impl.network.ClientboundStructureLabelsPacket;
 import com.mojang.blaze3d.platform.InputConstants;
 import eu.pb4.polymer.core.api.item.PolymerCreativeModeTabUtils;
 import eu.pb4.polymer.core.api.item.PolymerItemUtils;
 import eu.pb4.polymer.core.impl.other.PacketTooltipContext;
+import io.netty.buffer.ByteBuf;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -19,12 +22,16 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.debug.DebugEntryNoop;
+import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Unit;
@@ -37,6 +44,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityTypes;
 import net.minecraft.world.level.block.entity.CommandBlockEntity;
 import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -52,9 +60,22 @@ public class Lib99jClient implements ClientModInitializer {
     public static KeyMapping ponderKey;
     public static KeyMapping logPacketsKey;
     private static boolean ponderKeyWasHeld = false;
+    public static final Identifier STRUCTURE_LABELS = Identifier.fromNamespaceAndPath(Lib99j.MOD_ID, "structure_labels");
+
+    public record StructureLabel(String name, Vec3 pos) {
+        public static final StreamCodec<ByteBuf, StructureLabel> CODEC = StreamCodec.composite(
+                ByteBufCodecs.STRING_UTF8,
+                StructureLabel::name,
+                Vec3.STREAM_CODEC,
+                StructureLabel::pos,
+                StructureLabel::new
+        );
+    }
 
     @Override
     public void onInitializeClient() {
+        DebugScreenEntries.register(STRUCTURE_LABELS, new DebugEntryNoop());
+
         ponderKey = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping(
                         "key.lib99j.ponder",
@@ -194,10 +215,12 @@ public class Lib99jClient implements ClientModInitializer {
                 }
             }
             if(ponderHoldAmount >= 25) {
-                ponderHoldAmount = 0;
-                assert Minecraft.getInstance().player != null;
-                Minecraft.getInstance().player.connection.sendCommand("ponder item "+hoveredPonderItem.toString());
-                Minecraft.getInstance().player.closeContainer();
+                if (ponderItems.contains(hoveredPonderItem)) {
+                    ponderHoldAmount = 0;
+                    assert Minecraft.getInstance().player != null;
+                    Minecraft.getInstance().player.connection.sendCommand("ponder item " + hoveredPonderItem.toString());
+                    Minecraft.getInstance().player.closeContainer();
+                }
             }
             ponderKeyWasHeld = false;
         });
@@ -206,6 +229,13 @@ public class Lib99jClient implements ClientModInitializer {
             if(!Lib99j.CONFIG.getCommon().allowSyncing) return;
             ponderItems.clear();
             ponderItems.addAll(payload.items());
+        });
+
+        ClientPlayNetworking.registerGlobalReceiver(ClientboundStructureLabelsPacket.ID, (payload, context) -> {
+            if(!Lib99j.CONFIG.getCommon().allowSyncing) return;
+            if(context.player().level().getChunkSource().hasChunk(payload.pos().x(), payload.pos().z())) {
+                ((StructureLabelsAccessor) context.player().level().getChunkSource().getChunkNow(payload.pos().x(), payload.pos().z())).lib99j$setLabels(payload.labels());
+            }
         });
 
         ClientPlayConnectionEvents.DISCONNECT.register((_, _) -> {

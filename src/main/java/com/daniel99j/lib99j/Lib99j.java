@@ -9,9 +9,7 @@ import com.daniel99j.lib99j.api.gui.GuiUtils;
 import com.daniel99j.lib99j.api.mixin.MixinTargetVerifier;
 import com.daniel99j.lib99j.impl.*;
 import com.daniel99j.lib99j.impl.datagen.AssetProvider;
-import com.daniel99j.lib99j.impl.mixin.MovingPistonAccessor;
 import com.daniel99j.lib99j.impl.mixin.SharedConstantsAccessor;
-import com.daniel99j.lib99j.impl.PacketLogger;
 import com.daniel99j.lib99j.impl.network.*;
 import com.daniel99j.lib99j.impl.sable.CustomSableDisplay;
 import com.daniel99j.lib99j.impl.sable.SableDisplayData;
@@ -21,12 +19,10 @@ import com.daniel99j.lib99j.testmod.TestingElements;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import eu.pb4.polymer.core.api.item.PolymerItemUtils;
 import eu.pb4.polymer.core.api.utils.PolymerUtils;
-import eu.pb4.polymer.core.mixin.block.ClientboundBlockEntityDataPacketAccessor;
 import eu.pb4.polymer.resourcepack.api.PolymerResourcePackUtils;
 import eu.pb4.polymer.virtualentity.api.VirtualEntityUtils;
 import eu.pb4.polymer.virtualentity.api.data.EntityData;
 import eu.pb4.polymer.virtualentity.impl.SafeBundler;
-import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.fabricmc.api.EnvType;
@@ -37,24 +33,25 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.ChatFormatting;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.debug.DebugEntryCategory;
+import net.minecraft.client.gui.components.debug.DebugEntryNoop;
+import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.ComponentArgument;
 import net.minecraft.commands.arguments.item.ItemArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.TextComponentTagVisitor;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
 import net.minecraft.network.protocol.common.CommonPacketTypes;
 import net.minecraft.network.protocol.game.*;
@@ -64,7 +61,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
@@ -77,14 +73,9 @@ import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.component.FireworkExplosion;
 import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.ButtonBlock;
-import net.minecraft.world.level.block.entity.BlockEntityTypes;
 import net.minecraft.world.level.block.piston.PistonBaseBlock;
-import net.minecraft.world.level.block.piston.PistonMovingBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.portal.TeleportTransition;
-import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
@@ -130,7 +121,8 @@ public class Lib99j implements ModInitializer {
 
     public static SimpleModConfig<Lib99jClientConfig, Lib99jCommonConfig, Object, Object> CONFIG;
 
-    public static final Map<String, DebugArg> debugArgForScreens = new HashMap<>();
+    public static final List<Identifier> DEBUG_ARGS = new ArrayList<>();
+    public static DebugEntryCategory DEBUG_ARGS_CATEGORY = new DebugEntryCategory(Component.translatable("lib99j.debug.debug_args").withStyle(ChatFormatting.BOLD, ChatFormatting.UNDERLINE), 2);
 
     public static Map<Long, SableDisplayData> sableDisplayData = new HashMap<>();
     public static Map<Integer, Long> sableCollisionMap = new HashMap<>();
@@ -182,6 +174,7 @@ public class Lib99j implements ModInitializer {
         PayloadTypeRegistry.clientboundPlay().register(ClientboundLib99jHelloPacket.ID, ClientboundLib99jHelloPacket.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(ClientboundLib99jSyncConfigOptionPacket.ID, ClientboundLib99jSyncConfigOptionPacket.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(ClientboundLib99jPonderItemsPacket.ID, ClientboundLib99jPonderItemsPacket.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(ClientboundStructureLabelsPacket.ID, ClientboundStructureLabelsPacket.CODEC);
 
         ModInstallManager.load();
         if(FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT) ServerConfigCopy.load();
@@ -212,16 +205,16 @@ public class Lib99j implements ModInitializer {
             TestingElements.init();
             RegUtil.finishedWithNamespace("lib99jtestelements");
 
-            //this one is just for me
-            RegistryModificationUtils.addRegistryModification(Registries.BIOME.registry(), (id, tag) -> {
-                if(id.equals(Identifier.withDefaultNamespace("plains"))) {
-                    if (tag instanceof CompoundTag compound) {
-                        compound.putFloat("temperature", 0.0F);
-                    }
-                    return true;
-                }
-                return false;
-            });
+//            //this one is just for me
+//            RegistryModificationUtils.addRegistryModification(Registries.BIOME.registry(), (id, tag) -> {
+//                if(id.equals(Identifier.withDefaultNamespace("plains"))) {
+//                    if (tag instanceof CompoundTag compound) {
+//                        compound.putFloat("temperature", 0.0F);
+//                    }
+//                    return true;
+//                }
+//                return false;
+//            });
 
             List<String> issues = new ArrayList<>();
 
@@ -327,11 +320,13 @@ public class Lib99j implements ModInitializer {
 
         ServerLifecycleEvents.SERVER_STOPPED.register((server) -> {
             Lib99j.server = null;
+            PersonalCommands.DISABLE_SAVING_EMERGENCY = false;
         });
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             if (!ServerParticleManager.particleTypes.isEmpty() && GameProperties.areContentModsLoaded()) ServerParticleCommand.register(dispatcher);
             if (GameProperties.areContentModsLoaded() || Lib99j.isDevelopmentEnvironment) VfxCommand.register(dispatcher);
+            if (personalFeatures) PersonalCommands.register(dispatcher, environment);
             PonderCommand.register(dispatcher, registryAccess);
             Lib99jCommand.register(dispatcher);
 
@@ -647,23 +642,14 @@ public class Lib99j implements ModInitializer {
                     String name = declaredMethod.getName().toLowerCase();
 
                     if(!name.equals("debug_enabled") && (!name.equals("is_running_in_ide") || Lib99j.isDevelopmentEnvironment) && Modifier.isStatic(f.getModifiers()) && Modifier.isPublic(f.getModifiers())) {
-                        debugArgForScreens.put(name, new DebugArg(name, (b) -> {
-                            List<String> config = ((Lib99jCommonConfig) ConfigManager.getConfig("lib99j").get(ConfigContext.COMMON).getOrThrow()).enabledDebugArgs;
-                            if (b && !config.contains(name)) config.add(name);
-                            else if (!b) config.remove(name);
-
-                            ConfigManager.getConfig("lib99j").get(ConfigContext.COMMON).save();
-
-                            try {
-                                declaredMethod.invoke(null, b);
-                            } catch (Exception e) {
-                                throw new RuntimeException(e);
+                        Identifier id = Identifier.fromNamespaceAndPath("arg", name);
+                        DEBUG_ARGS.add(id);
+                        DebugScreenEntries.register(id, new DebugEntryNoop() {
+                            @Override
+                            public DebugEntryCategory category() {
+                                return DEBUG_ARGS_CATEGORY;
                             }
-                        }));
-
-                        if ((Boolean) f.get(null)) {
-                            Lib99j.LOGGER.info("Debug option 1 was enabled through arguments, but Lib99j has a custom handler. Use the in-game F3+F6 to change debug options instead.".replace("1", name));
-                        }
+                        });
                     }
                 } catch (Exception e) {
                     throw new RuntimeException(e);
@@ -671,10 +657,6 @@ public class Lib99j implements ModInitializer {
             }
 
             SharedConstantsAccessor.DEBUG_ENABLED(true);
-
-            for (String name : ((Lib99jCommonConfig) ConfigManager.getConfig("lib99j").get(ConfigContext.COMMON).get()).enabledDebugArgs) {
-                debugArgForScreens.get(name).setter().accept(true);
-            }
         }
 
         if(Lib99j.isDevelopingLib99j) {

@@ -46,12 +46,18 @@
     "ServerLevelMixin",
     "ServerPlayerMixin",
     "SharedConstantsAccessor",
+    "StructureLabelsStorageMixin",
     "SystemLanguageMixin",
     "Vec2StringifierMixin",
     "dev.ChunkSenderMixin",
     "dev.DogBoneMixin",
     "dev.ExtraBiomesMixin",
-    "dev.PacketLogger2Mixin"
+    "dev.PacketLogger2Mixin",
+    "dev.nosave.ChunkCacheDisableSaveMixin",
+    "dev.nosave.ChunksDisableSaveMixin",
+    "dev.nosave.LevelDisableSaveMixin",
+    "dev.nosave.PlayersDisableSaveMixin",
+    "dev.nosave.ServerDisableSaveMixin"
   ],
   "injectors": {
     "defaultRequire": 1
@@ -61,11 +67,12 @@
     "CommandExecutionScreenMixin",
     "CreativeInventoryScreenAccessor",
     "CreativeSlotMixin",
-    "DebugScreenMixin",
+    "DebugArgsMixin",
     "DraggableListsMixin",
     "DraggableListsRenderingMixin",
     "GoAwayExperimentalWarningMixin",
     "MouseClickMixin",
+    "StructureLabelsMixin",
     "dev.BiomeSyncMixin",
     "dev.ClientPositionFinderMixin",
     "dev.CustomDebugToggleKeysMixin",

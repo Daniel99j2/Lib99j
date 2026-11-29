@@ -12,4 +12,6 @@ public class PacketIdentifiers {
     public static final Identifier CLIENTBOUND_CONFIG_OPTION_SYNC = Identifier.fromNamespaceAndPath(Lib99j.MOD_ID, "clientbound_sync_config");
 
     public static final Identifier CLIENTBOUND_PONDER_ITEMS = Identifier.fromNamespaceAndPath(Lib99j.MOD_ID, "clientbound_ponder_items");
+
+    public static final Identifier CLIENTBOUND_STRUCTURE_LABEL = Identifier.fromNamespaceAndPath(Lib99j.MOD_ID, "clientbound_structure_label");
 }
