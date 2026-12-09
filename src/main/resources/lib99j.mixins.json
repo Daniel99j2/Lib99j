@@ -27,6 +27,7 @@
     "LodDisplayMixin",
     "LodDisplayMixin2",
     "MinecraftServerMixin",
+    "MoreRaidInfoMixin",
     "MovingPistonAccessor",
     "NumberListEntryAccessor",
     "NumberListEntryAccessor2",

@@ -5,7 +5,6 @@ import com.daniel99j.lib99j.Lib99j;
 import com.daniel99j.lib99j.impl.BypassPacket;
 import com.daniel99j.lib99j.impl.mixin.PlayerListAccessor;
 import com.mojang.authlib.GameProfile;
-import eu.pb4.polydex.impl.FakeWorld;
 import eu.pb4.polymer.common.api.PolymerCommonUtils;
 import eu.pb4.polymer.virtualentity.api.data.EntityData;
 import eu.pb4.polymer.virtualentity.api.elements.GenericEntityElement;
@@ -358,8 +357,8 @@ public class EntityUtils {
         data.add(SynchedEntityData.DataValue.create(ArmorStand.DATA_CLIENT_FLAGS, (byte) (ArmorStand.CLIENT_FLAG_SMALL | ArmorStand.CLIENT_FLAG_MARKER)));
     }
 
-    public static Entity getEntityFromType(EntityType<?> entityType) {
-        return entityType.create(PolymerCommonUtils.getFakeWorld(), EntitySpawnReason.COMMAND);
+    public static <T extends Entity> T getEntityFromType(EntityType<T> entityType) {
+        return entityType.create(PolymerCommonUtils.getFakeLevel(), EntitySpawnReason.COMMAND);
     }
 
     public static BlockPos getFarPos(Entity entity) {

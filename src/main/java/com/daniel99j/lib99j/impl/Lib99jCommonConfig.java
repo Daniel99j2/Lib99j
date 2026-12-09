@@ -34,6 +34,6 @@ public class Lib99jCommonConfig {
     public boolean easyPonder = true;
 
     @SerializedName("extended_locate_command")
+    @ConfigEntry
     public boolean extendedLocateCommand = false;
-
 }
